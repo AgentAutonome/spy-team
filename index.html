@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPY TEAM — Product Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #111118; --surface2: #1a1a24;
+    --border: #ffffff0f; --border2: #ffffff1a;
+    --accent: #c8ff00; --accent2: #ff4d6d; --accent3: #00d4ff;
+    --text: #f0f0f5; --muted: #6b6b80;
+    --font: 'Syne', sans-serif; --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; overflow-x: hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image: linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px); background-size:48px 48px; pointer-events:none; z-index:0; }
+  .app { position:relative; z-index:1; max-width:980px; margin:0 auto; padding:24px 20px 80px; }
+
+  /* API Key gate */
+  .gate { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .gate-box { background:var(--surface); border:0.5px solid var(--border2); border-radius:20px; padding:36px; max-width:420px; width:100%; text-align:center; }
+  .gate-icon { font-size:48px; margin-bottom:16px; }
+  .gate-title { font-size:22px; font-weight:800; margin-bottom:8px; }
+  .gate-sub { font-size:13px; color:var(--muted); margin-bottom:24px; line-height:1.6; }
+  .gate-input { width:100%; background:var(--bg); border:0.5px solid var(--border2); border-radius:10px; padding:12px 14px; color:var(--text); font-family:var(--mono); font-size:13px; outline:none; margin-bottom:12px; text-align:center; letter-spacing:0.05em; }
+  .gate-input:focus { border-color:var(--accent); }
+  .gate-btn { width:100%; background:var(--accent); color:#0a0a0f; border:none; border-radius:10px; padding:13px; font-family:var(--font); font-size:14px; font-weight:700; cursor:pointer; }
+  .gate-btn:hover { box-shadow:0 4px 20px #c8ff0044; }
+  .gate-note { font-size:11px; font-family:var(--mono); color:var(--muted); margin-top:14px; line-height:1.6; }
+  .gate-note a { color:var(--accent3); }
+
+  /* Header */
+  .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:10px; }
+  .logo { display:flex; align-items:center; gap:10px; }
+  .logo-icon { width:36px; height:36px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .logo-text { font-size:18px; font-weight:800; letter-spacing:-0.02em; }
+  .logo-sub { font-size:11px; color:var(--muted); font-family:var(--mono); letter-spacing:0.08em; }
+  .header-right { display:flex; align-items:center; gap:12px; }
+  .status-bar { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .logout-btn { background:transparent; border:0.5px solid var(--border2); border-radius:8px; padding:5px 10px; font-family:var(--mono); font-size:11px; color:var(--muted); cursor:pointer; }
+
+  /* Search */
+  .search-section { background:var(--surface); border:0.5px solid var(--border2); border-radius:16px; padding:20px; margin-bottom:20px; }
+  .search-label { font-size:11px; font-family:var(--mono); color:var(--muted); letter-spacing:0.08em; margin-bottom:12px; }
+  .search-row { display:flex; gap:10px; flex-wrap:wrap; }
+  .search-input { flex:1; min-width:140px; background:var(--bg); border:0.5px solid var(--border2); border-radius:10px; padding:10px 14px; color:var(--text); font-family:var(--font); font-size:13px; outline:none; transition:border-color 0.2s; }
+  .search-input:focus { border-color:var(--accent); }
+  .search-input::placeholder { color:var(--muted); }
+  .niche-select { background:var(--bg); border:0.5px solid var(--border2); border-radius:10px; padding:10px 14px; color:var(--text); font-family:var(--font); font-size:13px; outline:none; cursor:pointer; }
+  .spy-btn { background:var(--accent); color:#0a0a0f; border:none; border-radius:10px; padding:10px 22px; font-family:var(--font); font-size:13px; font-weight:700; cursor:pointer; transition:transform 0.15s,box-shadow 0.15s; }
+  .spy-btn:hover { transform:translateY(-1px); box-shadow:0 4px 20px #c8ff0044; }
+  .spy-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+  /* Stats */
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+  .stat { background:var(--surface); border:0.5px solid var(--border); border-radius:12px; padding:14px; }
+  .stat-val { font-size:22px; font-weight:800; color:var(--accent); }
+  .stat-label { font-size:11px; font-family:var(--mono); color:var(--muted); margin-top:2px; }
+
+  /* Filters */
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .filter-chip { font-size:12px; font-family:var(--mono); padding:5px 12px; border-radius:20px; border:0.5px solid var(--border2); color:var(--muted); cursor:pointer; transition:all 0.15s; }
+  .filter-chip.active { border-color:var(--accent); color:var(--accent); background:#c8ff0011; }
+
+  .results-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .results-title { font-size:13px; font-family:var(--mono); color:var(--muted); }
+  .results-count { font-size:13px; font-family:var(--mono); color:var(--accent); }
+
+  /* Selection bar */
+  .sel-bar { position:fixed; bottom:0; left:0; right:0; z-index:100; background:#111118ee; backdrop-filter:blur(12px); border-top:0.5px solid var(--border2); padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; transform:translateY(100%); transition:transform 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .sel-bar.visible { transform:translateY(0); }
+  .sel-info { font-family:var(--mono); font-size:13px; color:var(--accent); }
+  .sel-info span { color:var(--muted); }
+  .sel-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .sel-clear { background:transparent; border:0.5px solid var(--border2); border-radius:8px; padding:8px 14px; color:var(--muted); font-family:var(--mono); font-size:12px; cursor:pointer; }
+  .send-btn { background:var(--accent); color:#0a0a0f; border:none; border-radius:8px; padding:8px 18px; font-family:var(--font); font-size:13px; font-weight:700; cursor:pointer; }
+  .send-wa { background:var(--surface2); border:0.5px solid #25D36644; color:#25D366; border-radius:8px; padding:8px 14px; font-family:var(--font); font-size:13px; font-weight:600; cursor:pointer; }
+
+  /* Grid & Cards */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .card { background:var(--surface); border:0.5px solid var(--border); border-radius:16px; overflow:hidden; transition:border-color 0.2s,transform 0.2s; position:relative; }
+  .card.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .card-img { height:130px; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:48px; position:relative; cursor:pointer; }
+  .check-box { position:absolute; top:10px; left:10px; width:22px; height:22px; border-radius:6px; border:1.5px solid var(--border2); background:var(--surface); display:flex; align-items:center; justify-content:center; font-size:12px; cursor:pointer; z-index:2; transition:all 0.15s; }
+  .card.selected .check-box { background:var(--accent); border-color:var(--accent); color:#0a0a0f; }
+  .score-badge { position:absolute; top:10px; right:10px; background:var(--accent); color:#0a0a0f; font-family:var(--mono); font-size:11px; font-weight:500; padding:3px 8px; border-radius:6px; }
+  .trend-badge { position:absolute; bottom:10px; left:10px; font-family:var(--mono); font-size:11px; padding:3px 8px; border-radius:6px; }
+  .trend-up { background:#c8ff0022; color:var(--accent); border:0.5px solid #c8ff0044; }
+  .trend-hot { background:#ff4d6d22; color:var(--accent2); border:0.5px solid #ff4d6d44; }
+  .card-body { padding:14px; }
+  .card-niche { font-size:10px; font-family:var(--mono); color:var(--muted); letter-spacing:0.08em; margin-bottom:4px; }
+  .card-name { font-size:14px; font-weight:700; margin-bottom:4px; line-height:1.3; }
+  .card-desc { font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:10px; }
+  .card-meta { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .meta-tag { font-size:11px; font-family:var(--mono); padding:2px 7px; border-radius:5px; }
+  .meta-country { background:#00d4ff11; color:var(--accent3); border:0.5px solid #00d4ff33; }
+  .meta-price { background:#c8ff0011; color:var(--accent); border:0.5px solid #c8ff0033; }
+  .meta-achat { background:#ff4d6d11; color:var(--accent2); border:0.5px solid #ff4d6d33; }
+  .card-divider { height:0.5px; background:var(--border); margin-bottom:10px; }
+  .card-sites-label { font-size:11px; font-family:var(--mono); color:var(--muted); margin-bottom:6px; }
+  .site-row { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; }
+  .site-item { display:flex; align-items:center; justify-content:space-between; }
+  .site-name-el { font-size:12px; color:var(--text); display:flex; align-items:center; gap:6px; }
+  .site-bar-wrap { width:60px; height:3px; background:var(--border2); border-radius:2px; }
+  .site-bar { height:3px; border-radius:2px; background:var(--accent); }
+  .card-actions { display:flex; gap:6px; margin-top:10px; }
+  .card-link { flex:1; display:block; text-align:center; background:var(--surface2); border:0.5px solid var(--border2); border-radius:8px; padding:7px; font-size:12px; font-family:var(--mono); color:var(--muted); text-decoration:none; transition:all 0.15s; }
+  .card-link:hover { border-color:var(--accent); color:var(--accent); }
+  .card-select-btn { background:var(--surface2); border:0.5px solid var(--border2); border-radius:8px; padding:7px 10px; font-size:12px; font-family:var(--mono); color:var(--muted); cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .card.selected .card-select-btn { border-color:var(--accent); color:var(--accent); background:#c8ff0011; }
+
+  /* Modal */
+  .modal-overlay { position:fixed; inset:0; background:#000000cc; z-index:200; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; pointer-events:none; transition:opacity 0.2s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:0.5px solid var(--border2); border-radius:20px; width:100%; max-width:540px; max-height:90vh; overflow-y:auto; padding:28px; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .modal-title { font-size:16px; font-weight:700; }
+  .modal-close { background:transparent; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+  .modal-section { font-size:11px; font-family:var(--mono); color:var(--muted); letter-spacing:0.08em; margin-bottom:8px; margin-top:16px; }
+  .modal-input { width:100%; background:var(--bg); border:0.5px solid var(--border2); border-radius:10px; padding:10px 14px; color:var(--text); font-family:var(--font); font-size:13px; outline:none; margin-bottom:8px; }
+  .modal-input:focus { border-color:var(--accent); }
+  .priority-row { display:flex; gap:8px; margin-bottom:16px; }
+  .priority-btn { flex:1; padding:8px; border-radius:8px; border:0.5px solid var(--border2); background:transparent; color:var(--muted); font-family:var(--mono); font-size:11px; cursor:pointer; transition:all 0.15s; text-align:center; }
+  .priority-btn.active { border-color:var(--accent); color:var(--accent); background:#c8ff0011; }
+  .fiche-preview { background:var(--bg); border:0.5px solid var(--border); border-radius:12px; padding:14px; margin-bottom:16px; font-family:var(--mono); font-size:11px; color:var(--muted); line-height:1.8; max-height:180px; overflow-y:auto; white-space:pre-wrap; }
+  .modal-actions { display:flex; gap:8px; }
+  .send-email-btn { flex:1; background:var(--accent); color:#0a0a0f; border:none; border-radius:10px; padding:12px; font-family:var(--font); font-size:13px; font-weight:700; cursor:pointer; }
+  .send-wa-btn { background:#25D36622; border:0.5px solid #25D36644; color:#25D366; border-radius:10px; padding:12px 16px; font-family:var(--font); font-size:13px; font-weight:600; cursor:pointer; }
+  .success-msg { background:#c8ff0011; border:0.5px solid #c8ff0033; border-radius:10px; padding:12px 14px; font-family:var(--mono); font-size:12px; color:var(--accent); display:none; margin-top:12px; }
+
+  /* Loading/Empty */
+  .loading { text-align:center; padding:60px 20px; }
+  .loading-spinner { width:40px; height:40px; border:2px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 16px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { font-family:var(--mono); font-size:13px; color:var(--muted); }
+  .loading-sub { font-family:var(--mono); font-size:11px; color:var(--muted); opacity:0.5; margin-top:6px; }
+  .empty { text-align:center; padding:60px 20px; }
+  .empty-icon { font-size:48px; margin-bottom:16px; }
+  .empty-text { font-size:15px; font-weight:600; margin-bottom:6px; }
+  .empty-sub { font-size:13px; color:var(--muted); }
+  .error-box { background:#ff4d6d11; border:0.5px solid #ff4d6d33; border-radius:12px; padding:14px; margin-bottom:14px; font-family:var(--mono); font-size:12px; color:var(--accent2); }
+
+  @media(max-width:600px) {
+    .stats { grid-template-columns:repeat(2,1fr); }
+    .grid { grid-template-columns:1fr; }
+    .search-row { flex-direction:column; }
+    .sel-bar { flex-direction:column; align-items:stretch; }
+  }
+</style>
+</head>
+<body>
+
+<!-- API KEY GATE -->
+<div id="gateScreen" class="gate">
+  <div class="gate-box">
+    <div class="gate-icon">🕵️</div>
+    <div class="gate-title">SPY TEAM</div>
+    <div class="gate-sub">Entre ta clé API Anthropic pour activer l'équipe. Elle sera sauvegardée localement sur ton appareil.</div>
+    <input class="gate-input" id="apiKeyInput" type="password" placeholder="sk-ant-api03-..." />
+    <button class="gate-btn" onclick="activateSpy()">⚡ Activer l'équipe Spy</button>
+    <div class="gate-note">
+      Clé API disponible sur <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a><br>
+      Ta clé n'est jamais envoyée ailleurs qu'à Anthropic.
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none">
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🕵️</div>
+      <div>
+        <div class="logo-text">SPY TEAM</div>
+        <div class="logo-sub">PRODUCT INTELLIGENCE</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-bar"><div class="dot"></div><span>ACTIVE</span></div>
+      <button class="logout-btn" onclick="logout()">⎋ Déconnecter</button>
+    </div>
+  </div>
+
+  <div class="search-section">
+    <div class="search-label">// LANCER UNE ANALYSE</div>
+    <div class="search-row">
+      <input class="search-input" id="countryInput" placeholder="Pays / région (ex: France, UAE, USA...)" />
+      <select class="niche-select" id="nicheSelect">
+        <option value="all">Toutes les niches</option>
+        <option value="beaute">Beauté & Santé</option>
+        <option value="electronique">Électronique & Gadgets</option>
+        <option value="maison">Maison & Déco</option>
+        <option value="mode">Mode & Accessoires</option>
+      </select>
+      <button class="spy-btn" id="spyBtn" onclick="runSpy()">⚡ SPY</button>
+    </div>
+  </div>
+
+  <div class="stats" id="statsBar" style="display:none">
+    <div class="stat"><div class="stat-val" id="s1">—</div><div class="stat-label">WINNERS</div></div>
+    <div class="stat"><div class="stat-val" id="s2">—</div><div class="stat-label">PAYS</div></div>
+    <div class="stat"><div class="stat-val" id="s3">—</div><div class="stat-label">SITES</div></div>
+    <div class="stat"><div class="stat-val" id="s4">—</div><div class="stat-label">SCORE MOY.</div></div>
+  </div>
+
+  <div class="filters" id="filterRow" style="display:none">
+    <div class="filter-chip active" onclick="filterBy('all',this)">Tous</div>
+    <div class="filter-chip" onclick="filterBy('beaute',this)">💄 Beauté</div>
+    <div class="filter-chip" onclick="filterBy('electronique',this)">📱 Électronique</div>
+    <div class="filter-chip" onclick="filterBy('maison',this)">🏠 Maison</div>
+    <div class="filter-chip" onclick="filterBy('mode',this)">👗 Mode</div>
+    <div class="filter-chip" onclick="filterBy('hot',this)">🔥 HOT</div>
+  </div>
+
+  <div id="resultsHeader" style="display:none" class="results-header">
+    <div class="results-title" id="resultsLabel"></div>
+    <div class="results-count" id="resultsCount"></div>
+  </div>
+
+  <div id="errorBox" style="display:none" class="error-box"></div>
+  <div id="content">
+    <div class="empty">
+      <div class="empty-icon">🔭</div>
+      <div class="empty-text">Équipe Spy en veille</div>
+      <div class="empty-sub">Entre un pays et lance l'analyse pour trouver tes produits winners</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Selection bar -->
+<div class="sel-bar" id="selBar">
+  <div class="sel-info"><span>Sélectionnés : </span><span id="selCount">0</span> produit(s)</div>
+  <div class="sel-actions">
+    <button class="sel-clear" onclick="clearSelection()">✕ Désélectionner</button>
+    <button class="send-wa" onclick="sendWhatsApp()">📱 WhatsApp</button>
+    <button class="send-btn" onclick="openModal()">📤 Équipe Vente</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📤 Envoyer à l'équipe Vente</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-section">// DESTINATAIRE</div>
+    <input class="modal-input" id="toEmail" placeholder="Email équipe vente" />
+    <input class="modal-input" id="toName" placeholder="Nom du responsable" />
+    <div class="modal-section">// PRIORITÉ</div>
+    <div class="priority-row">
+      <div class="priority-btn" onclick="setPrio('normal',this)">🟡 Normale</div>
+      <div class="priority-btn active" onclick="setPrio('haute',this)">🔴 Haute</div>
+      <div class="priority-btn" onclick="setPrio('test',this)">🧪 Test A/B</div>
+    </div>
+    <div class="modal-section">// APERÇU FICHE</div>
+    <div class="fiche-preview" id="fichePreview"></div>
+    <div class="modal-section">// NOTE</div>
+    <input class="modal-input" id="noteInput" placeholder="Note pour l'équipe (optionnel)" />
+    <div class="modal-actions">
+      <button class="send-wa-btn" onclick="sendWhatsAppModal()">💬 WA</button>
+      <button class="send-email-btn" onclick="sendEmail()">✉ Envoyer Email</button>
+    </div>
+    <div class="success-msg" id="successMsg">✓ Fiche envoyée à l'équipe Vente !</div>
+  </div>
+</div>
+
+<script>
+let allProducts = [], selected = new Set(), currentPrio = 'haute', API_KEY = '';
+
+function activateSpy() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('sk-ant')) { alert('Clé invalide. Elle doit commencer par sk-ant-...'); return; }
+  API_KEY = key;
+  localStorage.setItem('spy_api_key', key);
+  document.getElementById('gateScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+}
+
+function logout() {
+  localStorage.removeItem('spy_api_key');
+  API_KEY = '';
+  document.getElementById('gateScreen').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+}
+
+// Auto-login if key saved
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('spy_api_key');
+  if (saved && saved.startsWith('sk-ant')) {
+    API_KEY = saved;
+    document.getElementById('gateScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+  }
+});
+
+async function runSpy() {
+  const country = document.getElementById('countryInput').value.trim() || 'Monde';
+  const niche = document.getElementById('nicheSelect').value;
+  const btn = document.getElementById('spyBtn');
+  btn.disabled = true; btn.textContent = '⏳ Analyse...';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('statsBar').style.display = 'none';
+  document.getElementById('filterRow').style.display = 'none';
+  document.getElementById('resultsHeader').style.display = 'none';
+  clearSelection();
+  document.getElementById('content').innerHTML = `<div class="loading"><div class="loading-spinner"></div><div class="loading-text">ÉQUIPE SPY EN ACTION</div><div class="loading-sub">Analyse de ${country}</div></div>`;
+
+  const nicheLabel = niche === 'all' ? 'Beauté & Santé, Électronique, Maison & Déco, Mode & Accessoires' : niche;
+  const prompt = `Tu es une équipe d'agents experts en e-commerce et veille produit. Analyse le marché : Pays = "${country}", Niches = "${nicheLabel}".
+
+Retourne UNIQUEMENT un JSON valide (sans markdown, sans backticks) :
+{"pays_analyses":["pays1"],"produits":[{"id":"p1","nom":"Nom produit","niche":"beaute|electronique|maison|mode","emoji":"emoji","description":"Pourquoi winner (2 phrases)","score_winner":87,"tendance":"up|hot","pays_forts":["Pays1","Pays2"],"prix_moyen":"45€","prix_achat_estime":"12€","marge_estimee":"73%","volume_recherche":"Élevé","angle_marketing":"Angle différenciant","shopify_categorie":"Catégorie Shopify","lien_produit":"https://www.aliexpress.com/wholesale?SearchText=nom-produit","top_sites":[{"rang":1,"nom":"Site1.com","part":85,"url":"https://site1.com"},{"rang":2,"nom":"Site2.com","part":60,"url":"https://site2.com"},{"rang":3,"nom":"Site3.com","part":40,"url":"https://site3.com"}]}]}
+
+Génère exactement 8 produits winners réalistes pour ${country}. Scores 72-98. Sites e-commerce réels connus.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Erreur API');
+    const text = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const json = JSON.parse(text.replace(/```json|```/g, '').trim());
+    allProducts = json.produits || [];
+    const pays = json.pays_analyses || [country];
+    const avgScore = Math.round(allProducts.reduce((a, p) => a + p.score_winner, 0) / allProducts.length);
+    const sites = new Set(allProducts.flatMap(p => p.top_sites.map(s => s.nom)));
+    document.getElementById('s1').textContent = allProducts.length;
+    document.getElementById('s2').textContent = pays.length;
+    document.getElementById('s3').textContent = sites.size;
+    document.getElementById('s4').textContent = avgScore + '%';
+    document.getElementById('statsBar').style.display = 'grid';
+    document.getElementById('filterRow').style.display = 'flex';
+    document.getElementById('resultsHeader').style.display = 'flex';
+    document.getElementById('resultsLabel').textContent = `// WINNERS — ${pays.join(', ')}`;
+    document.getElementById('resultsCount').textContent = allProducts.length + ' produits';
+    renderProducts(allProducts);
+  } catch (e) {
+    document.getElementById('errorBox').textContent = '⚠ ' + e.message;
+    document.getElementById('errorBox').style.display = 'block';
+    document.getElementById('content').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Analyse échouée</div><div class="empty-sub">${e.message}</div></div>`;
+  }
+  btn.disabled = false; btn.textContent = '⚡ SPY';
+}
+
+function renderProducts(products) {
+  if (!products.length) { document.getElementById('content').innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Aucun résultat</div></div>`; return; }
+  document.getElementById('content').innerHTML = `<div class="grid">${products.map(p => cardHTML(p)).join('')}</div>`;
+}
+
+function cardHTML(p) {
+  const nicheLabel = { beaute: '💄 Beauté', electronique: '📱 Électronique', maison: '🏠 Maison', mode: '👗 Mode' }[p.niche] || p.niche;
+  const trendClass = p.tendance === 'hot' ? 'trend-hot' : 'trend-up';
+  const trendLabel = p.tendance === 'hot' ? '🔥 HOT' : '📈 RISING';
+  const isSel = selected.has(p.id);
+  return `<div class="card${isSel ? ' selected' : ''}" id="card-${p.id}">
+    <div class="card-img" onclick="toggleSelect('${p.id}')">
+      <span class="check-box">${isSel ? '✓' : ''}</span>
+      <span style="font-size:52px">${p.emoji}</span>
+      <span class="score-badge">${p.score_winner}%</span>
+      <span class="trend-badge ${trendClass}">${trendLabel}</span>
+    </div>
+    <div class="card-body">
+      <div class="card-niche">${nicheLabel} · ${p.shopify_categorie || ''}</div>
+      <div class="card-name">${p.nom}</div>
+      <div class="card-desc">${p.description}</div>
+      <div class="card-meta">
+        <span class="meta-tag meta-price">${p.prix_moyen}</span>
+        <span class="meta-tag meta-achat">Achat: ${p.prix_achat_estime || '—'}</span>
+        <span class="meta-tag" style="background:#c8ff0011;color:var(--accent);border:0.5px solid #c8ff0033">Marge: ${p.marge_estimee || '—'}</span>
+        ${(p.pays_forts || []).slice(0, 2).map(c => `<span class="meta-tag meta-country">${c}</span>`).join('')}
+      </div>
+      <div style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:10px;line-height:1.6">💡 ${p.angle_marketing || ''}</div>
+      <div class="card-divider"></div>
+      <div class="card-sites-label">TOP 3 SITES</div>
+      <div class="site-row">${(p.top_sites || []).slice(0, 3).map(s => `
+        <div class="site-item">
+          <div class="site-name-el"><span style="font-size:10px;color:var(--muted)">#${s.rang}</span><span>${s.nom}</span></div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="site-bar-wrap"><div class="site-bar" style="width:${s.part}%"></div></div>
+            <span style="font-size:10px;font-family:var(--mono);color:var(--muted)">${s.part}%</span>
+          </div>
+        </div>`).join('')}</div>
+      <div class="card-actions">
+        <a class="card-link" href="${p.lien_produit}" target="_blank">→ Voir produit</a>
+        <button class="card-select-btn" onclick="toggleSelect('${p.id}')">${isSel ? '✓ Sélectionné' : '+ Envoyer'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleSelect(id) {
+  if (selected.has(id)) selected.delete(id); else selected.add(id);
+  updateSelBar();
+  const p = allProducts.find(x => x.id === id);
+  if (p) { const el = document.getElementById('card-' + id); if (el) el.outerHTML = cardHTML(p); }
+}
+
+function updateSelBar() {
+  document.getElementById('selCount').textContent = selected.size;
+  document.getElementById('selBar').classList.toggle('visible', selected.size > 0);
+}
+
+function clearSelection() {
+  selected.clear(); updateSelBar();
+  document.querySelectorAll('.card.selected').forEach(c => c.classList.remove('selected'));
+}
+
+function filterBy(type, el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active')); el.classList.add('active');
+  const filtered = type === 'all' ? allProducts : type === 'hot' ? allProducts.filter(p => p.tendance === 'hot') : allProducts.filter(p => p.niche === type);
+  document.getElementById('resultsCount').textContent = filtered.length + ' produits';
+  renderProducts(filtered);
+}
+
+function setPrio(p, el) { currentPrio = p; document.querySelectorAll('.priority-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+
+function buildFiche() {
+  const prods = allProducts.filter(p => selected.has(p.id));
+  const prios = { normal: '🟡 Normale', haute: '🔴 HAUTE', test: '🧪 Test A/B' };
+  return prods.map((p, i) => `━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🏆 WINNER #${i + 1} — Priorité ${prios[currentPrio]}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📦 ${p.nom}
+🎯 Niche : ${{ beaute: 'Beauté & Santé', electronique: 'Électronique', maison: 'Maison & Déco', mode: 'Mode' }[p.niche]}
+📂 Shopify : ${p.shopify_categorie || '—'}
+⭐ Score : ${p.score_winner}% | ${p.tendance === 'hot' ? '🔥 HOT' : '📈 RISING'}
+💰 Prix vente : ${p.prix_moyen} | Achat : ${p.prix_achat_estime || '—'} | Marge : ${p.marge_estimee || '—'}
+🌍 Pays forts : ${(p.pays_forts || []).join(', ')}
+📝 ${p.description}
+💡 Angle : ${p.angle_marketing || '—'}
+🔗 ${p.lien_produit}
+🏪 Top sites :
+${(p.top_sites || []).slice(0, 3).map(s => `  #${s.rang} ${s.nom} — ${s.part}% · ${s.url}`).join('\n')}`).join('\n\n');
+}
+
+function openModal() {
+  if (!selected.size) return;
+  document.getElementById('fichePreview').textContent = buildFiche();
+  document.getElementById('successMsg').style.display = 'none';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function sendEmail() {
+  const to = document.getElementById('toEmail').value.trim();
+  const name = document.getElementById('toName').value.trim() || 'Équipe Vente';
+  const note = document.getElementById('noteInput').value.trim();
+  const prods = allProducts.filter(p => selected.has(p.id));
+  const subject = `[SPY TEAM] ${prods.length} winner(s) — Priorité ${currentPrio.toUpperCase()}`;
+  const body = `Bonjour ${name},\n\nL'équipe SPY a identifié ${prods.length} produit(s) winner(s) à intégrer sur Shopify.\n${note ? '\n📌 NOTE : ' + note + '\n' : ''}\n${buildFiche()}\n\n---\nSPY TEAM · Product Intelligence`;
+  window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  document.getElementById('successMsg').style.display = 'block';
+}
+
+function sendWhatsAppModal() { buildAndSendWA(document.getElementById('noteInput').value.trim()); }
+function sendWhatsApp() { if (selected.size) buildAndSendWA(''); }
+
+function buildAndSendWA(note) {
+  const prods = allProducts.filter(p => selected.has(p.id));
+  const prios = { normal: '🟡 Normale', haute: '🔴 HAUTE', test: '🧪 Test A/B' };
+  let msg = `🕵️ *SPY TEAM — ${prods.length} Winner(s)*\nPriorité : ${prios[currentPrio]}\n${note ? '📌 ' + note + '\n' : ''}\n`;
+  prods.forEach((p, i) => {
+    msg += `*${i + 1}. ${p.emoji} ${p.nom}*\n`;
+    msg += `Score : ${p.score_winner}% | Marge : ${p.marge_estimee || '—'}\n`;
+    msg += `Shopify : ${p.shopify_categorie || '—'}\n`;
+    msg += `Pays : ${(p.pays_forts || []).join(', ')}\n`;
+    msg += `💡 ${p.angle_marketing || ''}\n`;
+    msg += `🔗 ${p.lien_produit}\n\n`;
+  });
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+document.getElementById('modal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+</script>
+</body>
+</html>
